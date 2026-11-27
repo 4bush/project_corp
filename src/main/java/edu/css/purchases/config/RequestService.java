@@ -4,22 +4,30 @@ import edu.css.purchases.domain.DuplicateRequest;
 import edu.css.purchases.domain.PurchaseRequest;
 import edu.css.purchases.domain.RequestId;
 import edu.css.purchases.domain.RequestNotFoundException;
+import edu.css.purchases.domain.RequestPolicy;
 import edu.css.purchases.domain.RequestStatus;
 import edu.css.purchases.domain.Rule;
 import edu.css.purchases.persistence.RequestJdbc;
 import java.util.UUID;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.dao.DuplicateKeyException;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
 public class RequestService {
 
+  private static final Logger log = LoggerFactory.getLogger(RequestService.class);
+
   private final Rule rules;
+  private final RequestPolicy requestPolicy;
   private final RequestJdbc requests;
 
-  public RequestService(Rule rules, RequestJdbc requests) {
+  public RequestService(Rule rules, RequestPolicy requestPolicy, RequestJdbc requests) {
     this.rules = rules;
+    this.requestPolicy = requestPolicy;
     this.requests = requests;
   }
 
@@ -44,6 +52,19 @@ public class RequestService {
   public PurchaseRequest findById(RequestId id) {
     return requests.findById(id.uuid())
         .orElseThrow(() -> new RequestNotFoundException(id.value()));
+  }
+
+  @PreAuthorize("hasRole('MANAGER')")
+  @Transactional
+  public PurchaseRequest approve(RequestId id, String username) {
+    PurchaseRequest current = findById(id);
+    RequestStatus next = requestPolicy.move(current.status(), RequestStatus.APPROVED);
+    if (requests.updateStatus(id.uuid(), current.status(), next) != 1) {
+      throw new IllegalStateException(
+          "move not allowed: " + current.status() + " -> " + next);
+    }
+    log.info("Purchase request {} approved by {}", current.businessKey(), username);
+    return new PurchaseRequest(current.id(), current.businessKey(), next, current.title());
   }
 
   /** One transaction, two INSERTs. The second fails -> rollback -> nothing is saved. */

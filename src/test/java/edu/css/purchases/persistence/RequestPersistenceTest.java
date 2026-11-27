@@ -14,6 +14,7 @@ import java.nio.file.Path;
 import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -50,5 +51,16 @@ class RequestPersistenceTest {
   void registeredRequestStartsAsDraft() {
     service.register(RequestId.newId(), "PR-20", "Monitors");
     assertEquals(Optional.of(RequestStatus.DRAFT), requests.findStatus("PR-20"));
+  }
+
+  @Test
+  @WithMockUser(username = "manager-dev", roles = "MANAGER")
+  void approvalMovesDraftAndRejectedRepeatLeavesApprovedStatusUnchanged() {
+    RequestId id = RequestId.newId();
+    service.register(id, "PR-21", "Laptops");
+
+    assertEquals(RequestStatus.APPROVED, service.approve(id, "manager-dev").status());
+    assertThrows(IllegalStateException.class, () -> service.approve(id, "manager-dev"));
+    assertEquals(Optional.of(RequestStatus.APPROVED), requests.findStatus("PR-21"));
   }
 }

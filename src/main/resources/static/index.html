@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#112a35">
+  <title>Purchases — request desk</title>
+  <link rel="stylesheet" href="/style.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="/" aria-label="Purchases home">
+      <span class="brand-mark" aria-hidden="true">P</span>
+      <span>Purchases</span>
+    </a>
+    <span class="topbar-note">PURCHASE REQUEST DESK <span class="status-dot"></span></span>
+  </header>
+
+  <main class="layout">
+    <section class="intro" aria-labelledby="page-title">
+      <p class="eyebrow">A clearer way to move work forward</p>
+      <h1 id="page-title">Good purchasing<br>starts with a <em>request.</em></h1>
+      <p class="intro-copy">
+        Track a request from draft to approval. Sign in to create a draft and see
+        how the right role keeps every decision accountable.
+      </p>
+
+      <div class="role-strip" aria-label="Available roles">
+        <div class="role-chip">
+          <span class="role-symbol buyer-symbol">B</span>
+          <span><strong>BUYER</strong><small>Creates and tracks requests</small></span>
+        </div>
+        <div class="role-chip">
+          <span class="role-symbol manager-symbol">M</span>
+          <span><strong>MANAGER</strong><small>Reviews and approves drafts</small></span>
+        </div>
+      </div>
+
+      <aside class="dev-card">
+        <div class="dev-heading">
+          <span class="dev-icon" aria-hidden="true">↗</span>
+          <div><strong>Try the demo</strong><span>dev only</span></div>
+        </div>
+        <div class="demo-users">
+          <div><span>BUYER</span><code>buyer-dev</code><code>buyer-pass</code></div>
+          <div><span>MANAGER</span><code>manager-dev</code><code>manager-pass</code></div>
+        </div>
+        <p>Demo accounts are for local development only.</p>
+      </aside>
+    </section>
+
+    <section class="workspace" aria-label="Sign in and request actions">
+      <div id="login-panel" class="panel login-panel">
+        <div class="panel-kicker"><span>01</span> YOUR WORKSPACE</div>
+        <h2>Welcome back</h2>
+        <p class="panel-copy">Sign in to pick up where your team left off.</p>
+
+        <form id="login-form">
+          <label for="username">Username</label>
+          <input id="username" name="username" type="text" autocomplete="username"
+                 placeholder="e.g. buyer-dev" required>
+          <label for="password">Password</label>
+          <input id="password" name="password" type="password"
+                 autocomplete="current-password" placeholder="Enter your password" required>
+          <button class="button button-primary" type="submit">
+            <span>Sign in</span><span aria-hidden="true">→</span>
+          </button>
+        </form>
+        <div id="login-message" class="message" role="status" aria-live="polite" hidden></div>
+      </div>
+
+      <div id="session-panel" class="panel session-panel" hidden>
+        <div class="session-header">
+          <div>
+            <div class="panel-kicker"><span>01</span> ACTIVE SESSION</div>
+            <h2 id="welcome-user">Your workspace</h2>
+          </div>
+          <span id="role-badge" class="role-badge"></span>
+        </div>
+        <p class="session-meta">Secure session · <span id="session-time">15 minutes</span> remaining</p>
+
+        <div class="divider"></div>
+        <div class="panel-kicker"><span>02</span> REQUEST ACTIONS</div>
+        <h3>Start with a draft</h3>
+        <p class="panel-copy">Create a request, then test the approval rule for your role.</p>
+
+        <label for="request-title">What do you need?</label>
+        <input id="request-title" type="text" value="Laptops for the design team" maxlength="200">
+        <button id="create-button" class="button button-primary" type="button">
+          <span>Create purchase request</span><span aria-hidden="true">↗</span>
+        </button>
+
+        <div id="request-card" class="request-card" hidden>
+          <div class="request-topline"><span>LAST REQUEST</span><span id="request-http"></span></div>
+          <div class="request-key" id="request-key"></div>
+          <div class="request-bottomline">
+            <span>Status <strong id="request-status">DRAFT</strong></span>
+            <button id="approve-button" class="button button-secondary" type="button">Approve draft</button>
+          </div>
+        </div>
+
+        <div id="action-message" class="message" role="status" aria-live="polite" hidden></div>
+        <button id="logout-button" class="logout-button" type="button">Sign out</button>
+      </div>
+
+      <div class="footnote"><span class="lock-icon" aria-hidden="true">▣</span> Role-based access · No password is stored</div>
+    </section>
+  </main>
+  <footer>
+    <span>PURCHASES <span class="footer-divider">/</span> REQUEST TRACKER</span>
+    <span>From draft to done, with the right people in the loop.</span>
+  </footer>
+</body>
+</html>

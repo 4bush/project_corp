@@ -58,4 +58,12 @@ public class RequestJdbc {
         .stream()
         .findFirst();
   }
+
+  public int updateStatus(UUID id, RequestStatus from, RequestStatus to) {
+    return jdbc.update("""
+        UPDATE purchase_request
+        SET status = ?
+        WHERE id = ? AND status = ?
+        """, to.name(), id, from.name());
+  }
 }

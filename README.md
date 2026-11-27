@@ -56,3 +56,34 @@ UUID, `DRAFT` status, business key, and title. Retrieve it with
 `404`, and a duplicate business key returns `409`.
 
 OpenAPI UI: `/swagger-ui/index.html`; health check: `/actuator/health`.
+
+## Security rules (Lab 5)
+
+The API uses stateless bearer JWTs. Sign in at `POST /api/v1/auth/login`; tokens
+expire after 15 minutes. The `BUYER` role can create and read requests, while
+`MANAGER` can also approve a draft with `POST /api/v1/purchase-requests/{id}/approve`.
+
+| Action | BUYER | MANAGER | No token |
+|---|---|---|---|
+| POST /api/v1/auth/login | anyone | anyone | allowed |
+| Create and read purchase requests | yes | yes | 401 |
+| POST /api/v1/purchase-requests/{id}/approve | 403 | yes | 401 |
+| GET /api/me | yes | yes | 401 |
+| GET /actuator/health | anyone | anyone | allowed |
+| Swagger UI and /v3/api-docs/** | anyone | anyone | allowed |
+| Anything else | 403 | 403 | 401 |
+
+`401` responses use code `UNAUTHENTICATED`; `403` responses use code `FORBIDDEN`.
+Both return a JSON body with `code`, `message`, and `correlationId`. The unexposed
+`/actuator/env` and `/actuator/heapdump` endpoints return `404`.
+
+Run the app locally with the `dev` profile:
+
+```bash
+docker compose up -d
+mvn spring-boot:run -Dspring-boot.run.profiles=dev
+```
+
+The dev-only accounts are `buyer-dev` / `buyer-pass` (`BUYER`) and
+`manager-dev` / `manager-pass` (`MANAGER`). Open the Purchases sign-in page at
+`http://localhost:8080/`.

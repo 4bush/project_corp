@@ -26,6 +26,15 @@ public class RequestExceptionHandler {
     return error(HttpStatus.CONFLICT, exception.getMessage(), request);
   }
 
+  @ExceptionHandler(IllegalStateException.class)
+  public ResponseEntity<AuthErrorResponse> invalidTransition(
+      IllegalStateException exception, HttpServletRequest request) {
+    String correlationId = CorrelationIds.getOrCreate(request);
+    return ResponseEntity.status(HttpStatus.CONFLICT)
+        .header(CorrelationIds.HEADER, correlationId)
+        .body(new AuthErrorResponse("INVALID_TRANSITION", exception.getMessage(), correlationId));
+  }
+
   @ExceptionHandler(IllegalArgumentException.class)
   public ResponseEntity<ErrorResponse> badRequest(
       IllegalArgumentException exception, HttpServletRequest request) {
@@ -33,11 +42,17 @@ public class RequestExceptionHandler {
   }
 
   @ExceptionHandler(MethodArgumentNotValidException.class)
-  public ResponseEntity<ErrorResponse> validationFailed(
+  public ResponseEntity<?> validationFailed(
       MethodArgumentNotValidException exception, HttpServletRequest request) {
     String message = exception.getBindingResult().getFieldErrors().stream()
         .map(error -> error.getField() + ": " + error.getDefaultMessage())
         .collect(Collectors.joining("; "));
+    if ("/api/v1/auth/login".equals(request.getRequestURI())) {
+      String correlationId = CorrelationIds.getOrCreate(request);
+      return ResponseEntity.badRequest()
+          .header(CorrelationIds.HEADER, correlationId)
+          .body(new AuthErrorResponse("VALIDATION", message, correlationId));
+    }
     return error(HttpStatus.BAD_REQUEST, message, request);
   }
 

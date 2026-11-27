@@ -4,9 +4,12 @@ import edu.css.purchases.config.RequestService;
 import edu.css.purchases.domain.PurchaseRequest;
 import edu.css.purchases.domain.RequestId;
 import edu.css.purchases.domain.RequestStatus;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import jakarta.validation.Valid;
 import java.net.URI;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -40,6 +43,20 @@ public class RequestController {
     RequestId requestId = new RequestId(id);
     requestId.uuid();
     PurchaseRequest request = service.findById(requestId);
+    return new PurchaseRequestResponse(
+        request.id().value(), request.businessKey(), request.status(), request.title());
+  }
+
+  @Operation(summary = "Approve a draft purchase request", responses = {
+      @ApiResponse(responseCode = "200", description = "Request approved"),
+      @ApiResponse(responseCode = "401", description = "Authentication required"),
+      @ApiResponse(responseCode = "403", description = "Manager role required")
+  })
+  @PostMapping("/{id}/approve")
+  public PurchaseRequestResponse approve(@PathVariable String id, Authentication authentication) {
+    RequestId requestId = new RequestId(id);
+    requestId.uuid();
+    PurchaseRequest request = service.approve(requestId, authentication.getName());
     return new PurchaseRequestResponse(
         request.id().value(), request.businessKey(), request.status(), request.title());
   }
