@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import edu.css.purchases.config.Application;
 import edu.css.purchases.config.RequestService;
 import edu.css.purchases.domain.DuplicateRequest;
+import edu.css.purchases.domain.BudgetCheckPort;
 import edu.css.purchases.domain.RequestId;
 import edu.css.purchases.domain.RequestStatus;
 import java.io.IOException;
@@ -18,6 +19,7 @@ import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 
 // NO @Transactional here: the count must be read from what was really committed.
 @SpringBootTest(classes = Application.class)
@@ -26,6 +28,7 @@ class RequestPersistenceTest {
   @Autowired RequestService service;
   @Autowired RequestJdbc requests;
   @Autowired JdbcTemplate jdbc;
+  @MockitoBean BudgetCheckPort budget;
 
   @BeforeEach
   void cleanDatabase() throws IOException {

@@ -50,7 +50,9 @@ public class RequestController {
   @Operation(summary = "Approve a draft purchase request", responses = {
       @ApiResponse(responseCode = "200", description = "Request approved"),
       @ApiResponse(responseCode = "401", description = "Authentication required"),
-      @ApiResponse(responseCode = "403", description = "Manager role required")
+      @ApiResponse(responseCode = "403", description = "Manager role required"),
+      @ApiResponse(responseCode = "422", description = "Budget check rejected the request"),
+      @ApiResponse(responseCode = "503", description = "Budget service unavailable")
   })
   @PostMapping("/{id}/approve")
   public PurchaseRequestResponse approve(@PathVariable String id, Authentication authentication) {

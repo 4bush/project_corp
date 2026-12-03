@@ -11,10 +11,13 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import edu.css.purchases.config.RequestService;
 import edu.css.purchases.config.Application;
 import edu.css.purchases.config.SecurityConfiguration;
+import edu.css.purchases.domain.DownstreamRejected;
+import edu.css.purchases.domain.DownstreamUnavailable;
 import edu.css.purchases.domain.PurchaseRequest;
 import edu.css.purchases.domain.RequestId;
 import edu.css.purchases.domain.RequestNotFoundException;
@@ -26,20 +29,25 @@ import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.ContextConfiguration;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import java.util.UUID;
 
 @WebMvcTest({RequestController.class, CurrentUserController.class})
 @ContextConfiguration(classes = Application.class)
 @Import({RequestExceptionHandler.class, SecurityConfiguration.class,
-    JsonAuthenticationEntryPoint.class, JsonAccessDeniedHandler.class})
+    JsonAuthenticationEntryPoint.class, JsonAccessDeniedHandler.class, CorrelationFilter.class})
 class RequestControllerTest {
 
   private static final String BASE_PATH = "/api/v1/purchase-requests";
 
   @Autowired MockMvc mvc;
+  @Autowired ObjectMapper objectMapper;
   @MockitoBean RequestService service;
   @MockitoBean JwtDecoder jwtDecoder;
   @MockitoBean AuthenticationManager authenticationManager;
@@ -102,9 +110,12 @@ class RequestControllerTest {
 
   @Test
   void rejectsMalformedRequestId() throws Exception {
-    mvc.perform(get(BASE_PATH + "/not-a-uuid").with(buyerToken()))
+    MvcResult result = mvc.perform(get(BASE_PATH + "/not-a-uuid").with(buyerToken()))
         .andExpect(status().isBadRequest())
-        .andExpect(jsonPath("$.status").value(400));
+        .andExpect(jsonPath("$.status").value(400))
+        .andReturn();
+
+    assertCorrelationMatchesBody(result);
   }
 
   @Test
@@ -112,6 +123,7 @@ class RequestControllerTest {
     mvc.perform(get(BASE_PATH + "/9b67f04e-c9f6-4f4c-9fb5-b7c2d59fbc51")
             .header("X-Correlation-Id", "read-test"))
         .andExpect(status().isUnauthorized())
+        .andExpect(header().string("X-Correlation-Id", "read-test"))
         .andExpect(jsonPath("$.code").value("UNAUTHENTICATED"))
         .andExpect(jsonPath("$.correlationId").value("read-test"));
 
@@ -121,9 +133,12 @@ class RequestControllerTest {
   @Test
   void buyerCannotApproveAndServiceIsNotCalled() throws Exception {
     mvc.perform(post(BASE_PATH + "/9b67f04e-c9f6-4f4c-9fb5-b7c2d59fbc51/approve")
-            .with(buyerToken()))
+            .with(buyerToken())
+            .header("X-Correlation-Id", "buyer-forbidden"))
         .andExpect(status().isForbidden())
-        .andExpect(jsonPath("$.code").value("FORBIDDEN"));
+        .andExpect(header().string("X-Correlation-Id", "buyer-forbidden"))
+        .andExpect(jsonPath("$.code").value("FORBIDDEN"))
+        .andExpect(jsonPath("$.correlationId").value("buyer-forbidden"));
 
     verify(service, never()).approve(any(RequestId.class), any());
   }
@@ -154,6 +169,46 @@ class RequestControllerTest {
         .andExpect(status().isConflict())
         .andExpect(jsonPath("$.code").value("INVALID_TRANSITION"))
         .andExpect(jsonPath("$.correlationId").value("transition-test"));
+  }
+
+  @Test
+  void unavailableBudgetReturns503WithGeneratedCorrelationId() throws Exception {
+    RequestId id = new RequestId("9b67f04e-c9f6-4f4c-9fb5-b7c2d59fbc51");
+    when(service.approve(id, "manager-dev"))
+        .thenThrow(new DownstreamUnavailable("unavailable"));
+
+    MvcResult result = mvc.perform(post(BASE_PATH + "/" + id.value() + "/approve")
+            .with(managerToken()))
+        .andExpect(status().isServiceUnavailable())
+        .andExpect(jsonPath("$.code").value("DOWNSTREAM"))
+        .andExpect(jsonPath("$.message").value("downstream unavailable"))
+        .andReturn();
+
+    assertCorrelationMatchesBody(result);
+  }
+
+  @Test
+  void oversizedCorrelationIdIsReplacedAndUsedIn422Body() throws Exception {
+    RequestId id = new RequestId("9b67f04e-c9f6-4f4c-9fb5-b7c2d59fbc51");
+    when(service.approve(id, "manager-dev"))
+        .thenThrow(new DownstreamRejected("rejected"));
+
+    MvcResult result = mvc.perform(post(BASE_PATH + "/" + id.value() + "/approve")
+            .with(managerToken())
+            .header("X-Correlation-Id", "x".repeat(65)))
+        .andExpect(status().isUnprocessableEntity())
+        .andExpect(jsonPath("$.code").value("DOWNSTREAM_REJECTED"))
+        .andExpect(jsonPath("$.message").value("downstream rejected the request"))
+        .andReturn();
+
+    assertCorrelationMatchesBody(result);
+  }
+
+  private void assertCorrelationMatchesBody(MvcResult result) throws Exception {
+    String headerId = result.getResponse().getHeader("X-Correlation-Id");
+    JsonNode body = objectMapper.readTree(result.getResponse().getContentAsString());
+    assertEquals(headerId, body.get("correlationId").asText());
+    assertEquals(headerId, UUID.fromString(headerId).toString());
   }
 
   @Test

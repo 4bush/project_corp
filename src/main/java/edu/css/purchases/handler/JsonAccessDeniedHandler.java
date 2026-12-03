@@ -23,7 +23,7 @@ public class JsonAccessDeniedHandler implements AccessDeniedHandler {
   public void handle(
       HttpServletRequest request, HttpServletResponse response, AccessDeniedException exception)
       throws IOException {
-    String correlationId = CorrelationIds.getOrCreate(request);
+    String correlationId = CorrelationIds.current();
     response.setStatus(HttpStatus.FORBIDDEN.value());
     response.setContentType(MediaType.APPLICATION_JSON_VALUE);
     response.setHeader(CorrelationIds.HEADER, correlationId);

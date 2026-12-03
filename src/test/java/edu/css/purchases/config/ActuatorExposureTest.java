@@ -34,6 +34,9 @@ class ActuatorExposureTest {
 
     mvc.perform(get("/actuator/heapdump"))
         .andExpect(status().isNotFound());
+
+    mvc.perform(get("/actuator/metrics"))
+        .andExpect(status().isNotFound());
   }
 
   @Test

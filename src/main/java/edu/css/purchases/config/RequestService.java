@@ -1,6 +1,8 @@
 package edu.css.purchases.config;
 
 import edu.css.purchases.domain.DuplicateRequest;
+import edu.css.purchases.domain.BudgetCheckPort;
+import edu.css.purchases.domain.DownstreamUnavailable;
 import edu.css.purchases.domain.PurchaseRequest;
 import edu.css.purchases.domain.RequestId;
 import edu.css.purchases.domain.RequestNotFoundException;
@@ -24,11 +26,14 @@ public class RequestService {
   private final Rule rules;
   private final RequestPolicy requestPolicy;
   private final RequestJdbc requests;
+  private final BudgetCheckPort budget;
 
-  public RequestService(Rule rules, RequestPolicy requestPolicy, RequestJdbc requests) {
+  public RequestService(
+      Rule rules, RequestPolicy requestPolicy, RequestJdbc requests, BudgetCheckPort budget) {
     this.rules = rules;
     this.requestPolicy = requestPolicy;
     this.requests = requests;
+    this.budget = budget;
   }
 
   public RequestStatus move(RequestStatus from, RequestStatus to) {
@@ -55,10 +60,15 @@ public class RequestService {
   }
 
   @PreAuthorize("hasRole('MANAGER')")
-  @Transactional
   public PurchaseRequest approve(RequestId id, String username) {
     PurchaseRequest current = findById(id);
     RequestStatus next = requestPolicy.move(current.status(), RequestStatus.APPROVED);
+    try {
+      budget.check(id);
+    } catch (DownstreamUnavailable exception) {
+      log.info("downstream unavailable");
+      throw exception;
+    }
     if (requests.updateStatus(id.uuid(), current.status(), next) != 1) {
       throw new IllegalStateException(
           "move not allowed: " + current.status() + " -> " + next);

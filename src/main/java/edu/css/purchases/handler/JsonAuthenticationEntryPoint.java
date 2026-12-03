@@ -23,7 +23,7 @@ public class JsonAuthenticationEntryPoint implements AuthenticationEntryPoint {
   public void commence(
       HttpServletRequest request, HttpServletResponse response, AuthenticationException exception)
       throws IOException {
-    String correlationId = CorrelationIds.getOrCreate(request);
+    String correlationId = CorrelationIds.current();
     response.setStatus(HttpStatus.UNAUTHORIZED.value());
     response.setContentType(MediaType.APPLICATION_JSON_VALUE);
     response.setHeader(CorrelationIds.HEADER, correlationId);

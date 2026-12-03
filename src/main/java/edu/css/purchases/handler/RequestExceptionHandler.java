@@ -1,6 +1,8 @@
 package edu.css.purchases.handler;
 
 import edu.css.purchases.domain.DuplicateRequest;
+import edu.css.purchases.domain.DownstreamRejected;
+import edu.css.purchases.domain.DownstreamUnavailable;
 import edu.css.purchases.domain.RequestNotFoundException;
 import jakarta.servlet.http.HttpServletRequest;
 import java.time.Instant;
@@ -13,6 +15,20 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 
 @RestControllerAdvice
 public class RequestExceptionHandler {
+
+  @ExceptionHandler(DownstreamUnavailable.class)
+  public ResponseEntity<ApiError> downstreamUnavailable(DownstreamUnavailable exception) {
+    return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
+        .body(new ApiError(
+            "DOWNSTREAM", "downstream unavailable", CorrelationIds.current()));
+  }
+
+  @ExceptionHandler(DownstreamRejected.class)
+  public ResponseEntity<ApiError> downstreamRejected(DownstreamRejected exception) {
+    return ResponseEntity.status(HttpStatus.UNPROCESSABLE_ENTITY)
+        .body(new ApiError(
+            "DOWNSTREAM_REJECTED", "downstream rejected the request", CorrelationIds.current()));
+  }
 
   @ExceptionHandler(RequestNotFoundException.class)
   public ResponseEntity<ErrorResponse> notFound(
@@ -29,7 +45,7 @@ public class RequestExceptionHandler {
   @ExceptionHandler(IllegalStateException.class)
   public ResponseEntity<AuthErrorResponse> invalidTransition(
       IllegalStateException exception, HttpServletRequest request) {
-    String correlationId = CorrelationIds.getOrCreate(request);
+    String correlationId = CorrelationIds.current();
     return ResponseEntity.status(HttpStatus.CONFLICT)
         .header(CorrelationIds.HEADER, correlationId)
         .body(new AuthErrorResponse("INVALID_TRANSITION", exception.getMessage(), correlationId));
@@ -48,7 +64,7 @@ public class RequestExceptionHandler {
         .map(error -> error.getField() + ": " + error.getDefaultMessage())
         .collect(Collectors.joining("; "));
     if ("/api/v1/auth/login".equals(request.getRequestURI())) {
-      String correlationId = CorrelationIds.getOrCreate(request);
+      String correlationId = CorrelationIds.current();
       return ResponseEntity.badRequest()
           .header(CorrelationIds.HEADER, correlationId)
           .body(new AuthErrorResponse("VALIDATION", message, correlationId));
@@ -59,6 +75,7 @@ public class RequestExceptionHandler {
   private ResponseEntity<ErrorResponse> error(
       HttpStatus status, String message, HttpServletRequest request) {
     return ResponseEntity.status(status).body(new ErrorResponse(
-        Instant.now(), status.value(), status.getReasonPhrase(), message, request.getRequestURI()));
+        Instant.now(), status.value(), status.getReasonPhrase(), message, request.getRequestURI(),
+        CorrelationIds.current()));
   }
 }

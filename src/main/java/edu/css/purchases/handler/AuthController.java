@@ -3,7 +3,6 @@ package edu.css.purchases.handler;
 import edu.css.purchases.config.TokenService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
-import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -34,14 +33,14 @@ public class AuthController {
   })
   @PostMapping("/login")
   public ResponseEntity<?> login(
-      @Valid @RequestBody LoginRequest request, HttpServletRequest servletRequest) {
+      @Valid @RequestBody LoginRequest request) {
     Authentication authentication;
     try {
       authentication = authenticationManager.authenticate(
           UsernamePasswordAuthenticationToken.unauthenticated(
               request.username(), request.password()));
     } catch (org.springframework.security.core.AuthenticationException exception) {
-      String correlationId = CorrelationIds.getOrCreate(servletRequest);
+      String correlationId = CorrelationIds.current();
       return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
           .header(CorrelationIds.HEADER, correlationId)
           .body(new AuthErrorResponse(

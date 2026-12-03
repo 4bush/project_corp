@@ -6,11 +6,15 @@ spring:
       mode: always
       schema-locations: classpath:db/schema.sql
 server:
+  port: ${PORT:8080}
   error:
     include-stacktrace: never
     include-message: never
     include-binding-errors: never
     include-exception: false
+logging:
+  pattern:
+    level: "%5p correlationId=%X{correlationId:-}"
 management:
   endpoints:
     web:
@@ -22,3 +26,6 @@ management:
 info:
   app:
     name: Purchases
+app:
+  downstream:
+    timeout: 2s

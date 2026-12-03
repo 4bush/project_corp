@@ -1,7 +1,6 @@
 package edu.css.purchases.handler;
 
-import jakarta.servlet.http.HttpServletRequest;
-import java.util.UUID;
+import org.slf4j.MDC;
 
 public final class CorrelationIds {
 
@@ -9,10 +8,8 @@ public final class CorrelationIds {
 
   private CorrelationIds() {}
 
-  public static String getOrCreate(HttpServletRequest request) {
-    String correlationId = request.getHeader(HEADER);
-    return correlationId == null || correlationId.isBlank()
-        ? UUID.randomUUID().toString()
-        : correlationId;
+  public static String current() {
+    String correlationId = MDC.get("correlationId");
+    return correlationId == null || correlationId.isBlank() ? "missing" : correlationId;
   }
 }
