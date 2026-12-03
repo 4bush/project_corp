@@ -86,14 +86,14 @@ docker run --rm -p 8080:8080 ^
 
 Then check `http://localhost:8080/actuator/health`; it should return
 `{"status":"UP"}`. `/actuator/env` and `/actuator/heapdump` remain `404`.
-The local Docker health check and first green Actions run are pending; a green run URL
-will be added here after the workflow is pushed and completes.
+The local Docker health check is pending.
 
 ## Continuous integration
 
 GitHub Actions workflow `ci` runs `mvn -B -ntp verify` on pushes and pull requests with
 PostgreSQL 16 and Temurin 21. It uses the existing `dev` profile and does not deploy or
-publish an image.
+publish an image. The [green Actions run](https://github.com/4bush/project_corp/actions/runs/47137003515)
+is available here.
 
 ## Downstream
 
